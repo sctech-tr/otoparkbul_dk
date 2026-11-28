@@ -1,11 +1,7 @@
-#include <WiFi.h>
 #include "esp_camera.h"
 #include "img_converters.h"
 // #include <otoparkbul_inferencing.h>
 // edge impulse modeli yukarıda
-
-const char* ssid = "x"; // değiştirin
-const char* password = "x"; // değiştirin
 
 const int LED_PIN = D4;
 
@@ -96,39 +92,6 @@ bool kameraBaslat() {
 }
 
 
-bool wifiBaglan() {
-
-    WiFi.mode(WIFI_STA);
-    WiFi.begin(ssid, password);
-
-    Serial.print("Wi-Fi bağlantısı bekleniyor");
-
-    const unsigned long baslangic = millis();
-    const unsigned long zamanAsimi = 20000;
-
-    while (WiFi.status() != WL_CONNECTED) {
-
-        delay(500);
-        Serial.print(".");
-
-        if (millis() - baslangic >= zamanAsimi) {
-
-            Serial.println("\nWi-Fi bağlantısı başarısız!");
-
-            WiFi.disconnect();
-            return false;
-        }
-    }
-
-    Serial.println("\nWi-Fi bağlantısı başarılı!");
-
-    Serial.print("IP adresi: ");
-    Serial.println(WiFi.localIP());
-
-    return true;
-}
-
-
 
 bool goruntuAl() {
 
@@ -210,16 +173,6 @@ void setup() {
 
     Serial.println("Görüntü belleği hazır.");
 
-    // Wi-Fi
-    if (!wifiBaglan()) {
-
-        Serial.println("Wi-Fi olmadığı için sistem durduruldu.");
-
-        while (true) {
-            delay(1000);
-        }
-    }
-
     Serial.println();
     Serial.println("Sistem hazır!");
 }
@@ -256,15 +209,30 @@ void loop() {
 
         bool arabaGoruldu = false;
 
-        for (size_t ix = 0; ix < EI_CLASSIFIER_LABEL_COUNT; ix++) {
+        for (size_t ix = 0; ix < result.bounding_boxes_count; ix++) {
 
-            if (String(result.classification[ix].label) == "araba" &&
-                result.classification[ix].value > 0.80) {
+            auto bb = result.bounding_boxes[ix];
+
+            if (bb.value > 0.80 && String(bb.label) == "araba") {
 
                 arabaGoruldu = true;
 
-                Serial.print("ARABA TANINDI - Güven: %");
-                Serial.println(result.classification[ix].value * 100);
+                Serial.println("ARABA TANINDI!");
+
+                Serial.print("Güven: %");
+                Serial.println(bb.value * 100);
+
+                Serial.print("X: ");
+                Serial.println(bb.x);
+
+                Serial.print("Y: ");
+                Serial.println(bb.y);
+
+                Serial.print("Genişlik: ");
+                Serial.println(bb.width);
+
+                Serial.print("Yükseklik: ");
+                Serial.println(bb.height);
             }
         }
 
@@ -281,7 +249,7 @@ void loop() {
         Serial.println(err);
 
         digitalWrite(LED_PIN, LOW);
-    }
+    }   
 
     delay(250);
 }
