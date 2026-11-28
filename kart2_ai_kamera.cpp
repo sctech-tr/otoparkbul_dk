@@ -7,7 +7,7 @@
 const char* ssid = "x"; // değiştirin
 const char* password = "x"; // değiştirin
 
-const int LED_PIN = 33;
+const int LED_PIN = D4;
 
 #define PWDN_GPIO_NUM     -1
 #define RESET_GPIO_NUM    -1
