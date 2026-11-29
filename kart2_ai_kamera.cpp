@@ -3,7 +3,7 @@
 #include <otoparkbul_inferencing_inferencing.h>
 #include "edge-impulse-sdk/dsp/image/image.hpp" // Görüntü boyutlandırma kütüphanesi
 
-const int LED_PIN = D2;
+const int LED_PIN = D13;
 
 // Deneyap Kart v2 Doğru Kamera Pin Tanımlamaları
 #define PWDN_GPIO_NUM     -1
