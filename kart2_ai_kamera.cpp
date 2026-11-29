@@ -1,6 +1,6 @@
 #include "esp_camera.h"
 #include "img_converters.h"
-#include <otoparkbul_inferencing.h>
+#include <otoparkbul_inferencing_inferencing.h>
 #include "edge-impulse-sdk/dsp/image/image.hpp" // Görüntü boyutlandırma kütüphanesi
 
 const int LED_PIN = D2;
@@ -11,7 +11,6 @@ const int LED_PIN = D2;
 #define XCLK_GPIO_NUM     A5
 #define SIOD_GPIO_NUM     A0
 #define SIOC_GPIO_NUM     A1
-
 #define Y9_GPIO_NUM       A4
 #define Y8_GPIO_NUM       A6
 #define Y7_GPIO_NUM       D8
