@@ -1,6 +1,7 @@
 #include "esp_camera.h"
 #include "img_converters.h"
-// #include <otoparkbul_inferencing.h>
+#include <otoparkbul_inferencing.h>
+#include "edge-impulse-sdk/dsp/image/image.hpp" // Görüntü boyutlandırma kütüphanesi
 
 const int LED_PIN = D2;
 
@@ -48,7 +49,7 @@ static camera_config_t camera_config = {
     .pin_href = HREF_GPIO_NUM,
     .pin_pclk = PCLK_GPIO_NUM,
 
-    .xclk_freq_hz = 16000000, // Kararlı iletişim için 16MHz
+    .xclk_freq_hz = 16000000,
     .ledc_timer = LEDC_TIMER_0,
     .ledc_channel = LEDC_CHANNEL_0,
 
@@ -60,17 +61,16 @@ static camera_config_t camera_config = {
     .grab_mode = CAMERA_GRAB_WHEN_EMPTY
 };
 
-// Edge Impulse'ın RGB888 tamponundan veri okumasını sağlayan eksik fonksiyon
 static int goruntuVerisiAl(size_t offset, size_t length, float *out_ptr) {
     size_t pixel_ix = offset * 3;
     size_t pixels_left = length;
     size_t out_ptr_ix = 0;
 
     while (pixels_left != 0) {
-        // RGB888 baytlarını Edge Impulse'ın beklediği 0xRRGGBB formatına çevirir
-        out_ptr[out_ptr_ix] = (snapshot_buf[pixel_ix] << 16) + 
+        // BGR -> RGB düzeltmesi ile Edge Impulse formatına çevirir
+        out_ptr[out_ptr_ix] = (snapshot_buf[pixel_ix + 2] << 16) + 
                               (snapshot_buf[pixel_ix + 1] << 8) + 
-                              snapshot_buf[pixel_ix + 2];
+                              snapshot_buf[pixel_ix];
         out_ptr_ix++;
         pixel_ix += 3;
         pixels_left--;
@@ -79,7 +79,6 @@ static int goruntuVerisiAl(size_t offset, size_t length, float *out_ptr) {
 }
 
 bool kameraBaslat() {
-    // PSRAM yoksa RAM'e düşmesi için güvenlik kontrolü
     if (!psramFound()) {
         camera_config.fb_location = CAMERA_FB_IN_DRAM;
     }
@@ -107,12 +106,22 @@ bool goruntuAl() {
         Serial.println("JPEG -> RGB dönüşümü başarısız!");
         return false;
     }
+
+    // 320x240 görüntüyü Edge Impulse'ın beklediği kare boyuta (ör. 96x96) ölçekle
+    ei::image::processing::crop_and_interpolate_rgb888(
+        snapshot_buf,
+        CAMERA_WIDTH,
+        CAMERA_HEIGHT,
+        snapshot_buf,
+        EI_CLASSIFIER_INPUT_WIDTH,
+        EI_CLASSIFIER_INPUT_HEIGHT);
+
     return true;
 }
 
 void setup() {
     Serial.begin(115200);
-    delay(2000); // USB CDC seri portunun uyanması için kritik bekleme
+    delay(2000);
 
     Serial.println("\n================================");
     Serial.println("OtoparkBul - Kamera Sistemi");
@@ -126,12 +135,10 @@ void setup() {
         while (true) { delay(1000); }
     }
 
-    // Görüntü tamponu için bellek ayır
     if (psramFound()) {
         snapshot_buf = (uint8_t*)ps_malloc(CAMERA_BUFFER_SIZE);
     }
     if (snapshot_buf == nullptr) {
-        Serial.println("PSRAM ayrılamadı, normal RAM deneniyor...");
         snapshot_buf = (uint8_t*)malloc(CAMERA_BUFFER_SIZE);
     }
     if (snapshot_buf == nullptr) {
@@ -139,7 +146,7 @@ void setup() {
         while (true) { delay(1000); }
     }
 
-    Serial.println("Görüntü belleği hazır.\nSistem hazır!");
+    Serial.println("Sistem hazır!");
 }
 
 void loop() {
@@ -149,7 +156,6 @@ void loop() {
         return;
     }
 
-    Serial.println("Görüntü başarıyla alındı.");
     ei::signal_t signal;
     signal.total_length = EI_CLASSIFIER_INPUT_WIDTH * EI_CLASSIFIER_INPUT_HEIGHT;
     signal.get_data = &goruntuVerisiAl;
@@ -163,26 +169,20 @@ void loop() {
         for (size_t ix = 0; ix < result.bounding_boxes_count; ix++) {
             auto bb = result.bounding_boxes[ix];
 
-            if (bb.value > 0.80 && String(bb.label) == "araba") {
+            // Edge Impulse'da verdiğiniz etiket adının "araba" olduğundan emin olun
+            if (bb.value > 0.75 && String(bb.label) == "araba") {
                 arabaGoruldu = true;
-                Serial.println("ARABA TANINDI!");
-                Serial.print("Güven: %"); Serial.println(bb.value * 100);
-                Serial.print("X: "); Serial.print(bb.x);
-                Serial.print(" Y: "); Serial.println(bb.y);
+                Serial.print("ARABA TANINDI! Güven: %"); 
+                Serial.println(bb.value * 100);
             }
         }
 
-        if (arabaGoruldu) {
-            digitalWrite(LED_PIN, HIGH);
-        } else {
-            digitalWrite(LED_PIN, LOW);
-            Serial.println("Araba algılanmadı.");
-        }
+        digitalWrite(LED_PIN, arabaGoruldu ? HIGH : LOW);
     } else {
         Serial.print("Sınıflandırma hatası: ");
         Serial.println(err);
         digitalWrite(LED_PIN, LOW);
     }
 
-    delay(250);
+    delay(150);
 }
