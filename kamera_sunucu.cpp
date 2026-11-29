@@ -6,24 +6,24 @@
 const char* ssid = "x";
 const char* password = "x";
 
-// Deneyap Kart v2 Kamera Pin Tanımlamaları (24-Pin FPC Konnektör)
+// Deneyap Kart v2 Doğru Kamera Pin Tanımlamaları
 #define PWDN_GPIO_NUM     -1
 #define RESET_GPIO_NUM    -1
-#define XCLK_GPIO_NUM     D12
-#define SIOD_GPIO_NUM     SDA
-#define SIOC_GPIO_NUM     SCL
+#define XCLK_GPIO_NUM     A5   // CAMXC (D18)
+#define SIOD_GPIO_NUM     A0   // CAMSD (D23)
+#define SIOC_GPIO_NUM     A1   // CAMSC (D22)
 
-#define Y9_GPIO_NUM       D13
-#define Y8_GPIO_NUM       D14
-#define Y7_GPIO_NUM       D15
-#define Y6_GPIO_NUM       D4
-#define Y5_GPIO_NUM       D1
-#define Y4_GPIO_NUM       D0
-#define Y3_GPIO_NUM       D5
-#define Y2_GPIO_NUM       D6
-#define VSYNC_GPIO_NUM    D10
-#define HREF_GPIO_NUM     D11
-#define PCLK_GPIO_NUM     D7
+#define Y9_GPIO_NUM       A4   // CAMD9 (D19)
+#define Y8_GPIO_NUM       A6   // CAMD8 (D17)
+#define Y7_GPIO_NUM       D8   // CAMD7
+#define Y6_GPIO_NUM       D6   // CAMD6
+#define Y5_GPIO_NUM       D4   // CAMD5
+#define Y4_GPIO_NUM       D0   // CAMD4
+#define Y3_GPIO_NUM       D1   // CAMD3
+#define Y2_GPIO_NUM       D5   // CAMD2
+#define VSYNC_GPIO_NUM    A2   // CAMV (D21)
+#define HREF_GPIO_NUM     A3   // CAMH (D20)
+#define PCLK_GPIO_NUM     D7   // CAMPC
 
 WebServer server(80);
 
@@ -87,7 +87,8 @@ void handleCapture() {
 
 void setup() {
   Serial.begin(115200);
-
+  delay(2000); // Seri portun hazirlanmasi icin kritik bekleme
+  Serial.println("baslatiliyor...");
   camera_config_t config;
   config.ledc_channel = LEDC_CHANNEL_0;
   config.ledc_timer = LEDC_TIMER_0;
@@ -107,12 +108,22 @@ void setup() {
   config.pin_sscb_scl = SIOC_GPIO_NUM;
   config.pin_pwdn = PWDN_GPIO_NUM;
   config.pin_reset = RESET_GPIO_NUM;
-  config.xclk_freq_hz = 20000000;
+  config.xclk_freq_hz = 10000000;
   config.pixel_format = PIXFORMAT_JPEG;
   
-  config.frame_size = FRAMESIZE_240X240; 
+  config.frame_size = FRAMESIZE_QVGA; 
   config.jpeg_quality = 10; // 0-63 arası (Düşük sayı = Yüksek kalite)
-  config.fb_count = 2;
+    if(psramFound()){
+    config.jpeg_quality = 10;
+    config.fb_count = 2;
+    config.grab_mode = CAMERA_GRAB_LATEST;
+  } else {
+    config.frame_size = FRAMESIZE_SVGA;
+    config.fb_location = CAMERA_FB_IN_DRAM;
+    config.jpeg_quality = 12;
+    config.fb_count = 1;
+  }
+
 
   // Kamerayı Başlat
   esp_err_t err = esp_camera_init(&config);
