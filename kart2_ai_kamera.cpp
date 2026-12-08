@@ -4,7 +4,7 @@
 #include "edge-impulse-sdk/dsp/image/image.hpp" // Görüntü boyutlandırma kütüphanesi
 
 const int LED_PIN = D13;
-
+int sayac = 0;
 // Deneyap Kart v2 Doğru Kamera Pin Tanımlamaları
 #define PWDN_GPIO_NUM     -1
 #define RESET_GPIO_NUM    -1
@@ -171,8 +171,11 @@ void loop() {
             // Edge Impulse'da verdiğiniz etiket adının "araba" olduğundan emin olun
             if (bb.value > 0.75 && String(bb.label) == "araba") {
                 arabaGoruldu = true;
-                Serial.print("ARABA TANINDI! Güven: %"); 
+                Serial.print("ARABA TANINDI! Guven: %"); 
                 Serial.println(bb.value * 100);
+                sayac++;
+                Serial.print("Gördüğüm araba sayısı: ");
+                Serial.println(sayac);
             }
         }
 
