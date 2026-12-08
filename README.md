@@ -12,4 +12,6 @@ iki kısımdan oluşuyor
 - kart1_sensorler_wifi.cpp: **[ORİJİNAL DENEYAP KART](https://magaza.deneyapkart.org/tr/product/detail/deneyap-elektronik-gelistirme-seti) içindir** 
 - kart2_ai_kamera.cpp: **[DENEYAP KART V2](https://magaza.deneyapkart.org/tr/product/detail/deneyap-kart-v2-type-c) içindir**
 ## edge impulse kısmı
-[edge impulse](https://studio.edgeimpulse.com) kullanarak kamera_sunucu.cpp dosyasından kaydettiğiniz fotoğraflarla bir yapay zeka modeli eğitin ve [deneyap kart ide](https://docs.deneyapkart.org/tr/IDE/Deneyap-Kart-IDE-Setup)'ye yükleyin.
+[edge impulse](https://studio.edgeimpulse.com) kullanarak kamera_sunucu.cpp dosyasından kaydettiğiniz fotoğraflarla bir yapay zeka modeli eğitin ve [arduino ide](https://www.arduino.cc/en/software/)'ye yükleyin.
+<br>deneyap kart ide kullanmanızı önermiyorum çünkü yükleme uzun sürüyor ve progress bar yok
+<br>partition scheme'i 'huge app' olarak ayarladığınızdan emin olun
